@@ -1,0 +1,127 @@
+import pygame
+import random
+
+# Setup
+pygame.init()
+WIDTH, HEIGHT = 700, 500
+WINDOW = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Hangman")
+FPS = 60
+
+# Color
+DARK_GREEN = (0, 100, 0)
+CREEM = (255, 253, 208)
+CHERRY = (255, 183, 197)
+BLACK = (0, 0, 0)
+
+# Font
+LETTER_FONT = pygame.font.SysFont("comicsans", 30)
+WORD_FONT = pygame.font.SysFont("comicsans", 50)
+
+# Letter
+LETTER = ["A", "B", "C", "D", "E", "F", "G", "H", 
+          "I", "J", "K", "L", "M", "N", "O", "P", 
+          "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+BOX_GAP = 12
+BOX_LENGTH = 40
+BOX_START_X = (WIDTH - 13*BOX_LENGTH - 12*BOX_GAP)/2
+BOX_ROW_1_Y = 20
+BOX_ROW_2_Y = BOX_ROW_1_Y + BOX_LENGTH + 2*BOX_GAP
+"""
+MATH:
+For symmetric, we have BOX_START_X + 13 * BOX_LENGTH + 12 * BOX_GAP + BOX_START_X = WIDTH
+                       BOX_START_X = (WIDTH - 13*BOX_LENGTH - 12*BOX_GAP)/2
+"""
+
+# Word
+WORD_LIST = []
+with open("assets/words.txt", "r") as file:
+    for line in file:
+        WORD_LIST.append(line.strip().upper())
+WORD_GAP = 10
+
+
+def main():
+    running = True
+    clock = pygame.time.Clock()
+
+    boxes = {}
+    secret_word = random.choice(WORD_LIST)
+    guessed_letter = []
+    count = 0
+
+    
+    for i in range(26):
+        col = i % 13
+        x = BOX_START_X + col * (BOX_LENGTH + BOX_GAP)
+        if i < 13:
+            y = BOX_ROW_1_Y
+        else:
+            y = BOX_ROW_2_Y
+        boxes[LETTER[i]] = {"x": x, "y": y, "state": True}
+  
+    while running:
+        clock.tick(FPS)
+        WINDOW.fill(DARK_GREEN)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+                break
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                click_x, click_y = event.pos
+                for name, value in boxes.items():
+                    x = value["x"]
+                    y = value["y"]
+                    state = value["state"]
+                    if x <= click_x <= x + BOX_LENGTH and y <= click_y <= y + BOX_LENGTH:     
+                        if state:
+                            boxes[name]["state"] = False
+                            guessed_letter.append(name)
+                            if name not in secret_word:
+                                count += 1
+                            break  
+
+        for name, value in boxes.items():
+            x = value["x"]
+            y = value["y"]
+            state = value["state"]
+            if state == False:
+                continue
+            else:
+                box = pygame.Rect(x, y, BOX_LENGTH, BOX_LENGTH)
+                letter_surface = LETTER_FONT.render(name, 1, CHERRY)
+    
+                letter_rect = letter_surface.get_rect(center=box.center)
+                pygame.draw.rect(WINDOW, CREEM, box)
+                WINDOW.blit(letter_surface, letter_rect)   
+
+        display_letters = [
+                        letter if letter in guessed_letter else "_" 
+                        for letter in secret_word
+                    ]
+        str_secret_word = " ".join(display_letters)
+    
+        word_surface = WORD_FONT.render(str_secret_word, 1, BLACK)
+        word_rect = word_surface.get_rect(center=WINDOW.get_rect().center)
+        WINDOW.blit(word_surface, word_rect)
+
+
+        count_surface = WORD_FONT.render(f"count: {count}", 1, BLACK)
+        WINDOW.blit(count_surface, (20, HEIGHT*4/5))
+
+        if count == 10:
+            text = WORD_FONT.render("YOU LOST", 1, BLACK)
+            WINDOW.blit(text, (WIDTH//2, HEIGHT//2))
+        if "_" not in display_letters:
+            text = WORD_FONT.render("YOU WON", 1, BLACK)
+            WINDOW.blit(text, (WIDTH//2, HEIGHT//2))
+
+        pygame.display.update()
+
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
