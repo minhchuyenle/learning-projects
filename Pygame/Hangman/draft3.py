@@ -41,16 +41,7 @@ with open("assets/words.txt", "r") as file:
 WORD_GAP = 10
 
 
-def main():
-    running = True
-    clock = pygame.time.Clock()
-
-    boxes = {}
-    secret_word = random.choice(WORD_LIST)
-    guessed_letter = []
-    count = 0
-
-    
+def draw_initial_letter(boxes):
     for i in range(26):
         col = i % 13
         x = BOX_START_X + col * (BOX_LENGTH + BOX_GAP)
@@ -59,6 +50,41 @@ def main():
         else:
             y = BOX_ROW_2_Y
         boxes[LETTER[i]] = {"x": x, "y": y, "state": True}
+
+def draw_play_letter(boxes):
+    for name, value in boxes.items():
+        x = value["x"]
+        y = value["y"]
+        state = value["state"]
+        if state:
+            box = pygame.Rect(x, y, BOX_LENGTH, BOX_LENGTH)
+            letter_surface = LETTER_FONT.render(name, 1, CHERRY)
+
+            letter_rect = letter_surface.get_rect(center=box.center)
+            pygame.draw.rect(WINDOW, CREEM, box)
+            WINDOW.blit(letter_surface, letter_rect) 
+
+def draw_penalty(penalty):
+    penalty_text = WORD_FONT.render(f"penalty: {penalty}", 1, BLACK)
+    WINDOW.blit(penalty_text, (20, HEIGHT*4/5))
+
+def draw_secrect_word(str_secret_word):
+    word_surface = WORD_FONT.render(str_secret_word, 1, BLACK)
+    word_rect = word_surface.get_rect(center=WINDOW.get_rect().center)
+    WINDOW.blit(word_surface, word_rect)
+
+
+def main():
+    running = True
+    clock = pygame.time.Clock()
+
+    boxes = {}
+    secret_word = random.choice(WORD_LIST)
+    guessed_letter = []
+    penalty = 0
+
+    draw_initial_letter(boxes)
+    
   
     while running:
         clock.tick(FPS)
@@ -75,48 +101,33 @@ def main():
                     x = value["x"]
                     y = value["y"]
                     state = value["state"]
-                    if x <= click_x <= x + BOX_LENGTH and y <= click_y <= y + BOX_LENGTH:     
-                        if state:
-                            boxes[name]["state"] = False
-                            guessed_letter.append(name)
-                            if name not in secret_word:
-                                count += 1
-                            break  
 
-        for name, value in boxes.items():
-            x = value["x"]
-            y = value["y"]
-            state = value["state"]
-            if state == False:
-                continue
-            else:
-                box = pygame.Rect(x, y, BOX_LENGTH, BOX_LENGTH)
-                letter_surface = LETTER_FONT.render(name, 1, CHERRY)
-    
-                letter_rect = letter_surface.get_rect(center=box.center)
-                pygame.draw.rect(WINDOW, CREEM, box)
-                WINDOW.blit(letter_surface, letter_rect)   
+                    within_x = x <= click_x <= x + BOX_LENGTH
+                    within_y = y <= click_y <= y + BOX_LENGTH
+
+                    if within_x and within_y and state:
+                        boxes[name]["state"] = False
+                        guessed_letter.append(name)
+                        if name not in secret_word:
+                            penalty += 1
+                        break  
 
         display_letters = [
                         letter if letter in guessed_letter else "_" 
                         for letter in secret_word
                     ]
         str_secret_word = " ".join(display_letters)
-    
-        word_surface = WORD_FONT.render(str_secret_word, 1, BLACK)
-        word_rect = word_surface.get_rect(center=WINDOW.get_rect().center)
-        WINDOW.blit(word_surface, word_rect)
+ 
+        draw_play_letter(boxes)
+        draw_penalty(penalty)
+        draw_secrect_word(str_secret_word)
 
-
-        count_surface = WORD_FONT.render(f"count: {count}", 1, BLACK)
-        WINDOW.blit(count_surface, (20, HEIGHT*4/5))
-
-        if count == 10:
+        if penalty == 10:
             text = WORD_FONT.render("YOU LOST", 1, BLACK)
-            WINDOW.blit(text, (WIDTH//2, HEIGHT//2))
+            WINDOW.blit(text, (WIDTH/2 - text.get_width()/2, HEIGHT//2 - text.get_height()/2))
         if "_" not in display_letters:
             text = WORD_FONT.render("YOU WON", 1, BLACK)
-            WINDOW.blit(text, (WIDTH//2, HEIGHT//2))
+            WINDOW.blit(text, (WIDTH/2 - text.get_width()/2, HEIGHT//2 - text.get_height()/2))
 
         pygame.display.update()
 
@@ -127,3 +138,6 @@ if __name__ == "__main__":
     main()
 
 
+"""
+A BETTER VERSION
+"""
